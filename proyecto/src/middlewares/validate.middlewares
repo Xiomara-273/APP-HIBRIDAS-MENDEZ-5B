@@ -1,0 +1,23 @@
+import { Request, Response, NextFunction } from 'express';
+import { AnyZodObject, ZodError } from 'zod'; // O la librería de esquemas que uses
+
+export const validarEsquema = (schema: AnyZodObject) => 
+  (req: Request, res: Response, next: NextFunction) => {
+    try {
+      // Valida el cuerpo de la petición contra el esquema esperado
+      schema.parse({
+        body: req.body,
+        query: req.query,
+        params: req.params,
+      });
+      return next();
+    } catch (error) {
+      if (error instanceof ZodError) {
+        return res.status(400).json({
+          success: false,
+          errors: error.errors.map(err => ({ field: err.path[1], message: err.message }))
+        });
+      }
+      return next(error);
+    }
+};
